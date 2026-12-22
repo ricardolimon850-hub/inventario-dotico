@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DOTICO · Inventario</title>
+<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <style>
   :root {
@@ -121,6 +122,11 @@
   .visor video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .guia { position: absolute; left: 6%; right: 6%; top: 38%; height: 24%; border: 3px solid rgba(255,255,255,.9); border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); }
   .cam-pie { color: #fff; padding: 12px 14px 18px; text-align: center; min-height: 70px; }
+  .cam-ctl { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+  .cam-ctl input[type=range] { flex: 1; accent-color: #fff; }
+  .cam-ctl .zv { color: #fff; font-size: 13px; min-width: 34px; text-align: right; }
+  .cam-ctl .btn { background: rgba(255,255,255,.92); }
+  .cam-ctl .btn.on { background: #fdd663; }
   .cam-pie .ult { font-size: 18px; font-weight: 500; }
   .cam-pie .ult.mal { color: #ff8a80; }
   .cam-pie .cuenta { color: #bdc1c6; font-size: 13px; margin-top: 4px; }
@@ -215,7 +221,7 @@
 
 <div class="cam oculto" id="cam">
   <div class="cam-top"><b id="cam-tit">Escanear</b><button class="btn chico" id="cam-cerrar">Terminar</button></div>
-  <div class="visor"><video id="video" playsinline muted autoplay></video><div class="guia"></div></div>
+  <div class="visor"><video id="video" playsinline muted autoplay></video><div class="guia"></div><div class="cam-ctl"><button class="btn chico oculto" id="cam-luz" aria-label="Linterna">Linterna</button><input type="range" id="cam-zoom" class="oculto" aria-label="Zoom"><span class="zv oculto" id="cam-zv"></span><button class="btn chico oculto" id="cam-otra" aria-label="Cambiar cámara">Cambiar cámara</button></div></div>
   <div class="cam-pie"><div class="ult" id="cam-ult">Apunta al código de barras de la etiqueta</div><div class="cuenta" id="cam-cuenta"></div></div>
 </div>
 
@@ -437,26 +443,52 @@ function lectorZX() {
   hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
   return new ZXing.BrowserMultiFormatReader(hints, 250);
 }
-// Camara en vivo: con el lector nativo del celular (Android/Chrome, mas rapido) o, si no hay, con ZXing (iPhone)
-var nativo = null;
+// Camara en vivo. Lector: el nativo del celular (Android/Chrome) o zxing-cpp (WebAssembly, iPhone y los demas);
+// si ninguno carga, ZXing en JavaScript. Se lee cada cuadro nuevo del video a resolucion completa (sin reducir),
+// con enfoque continuo, zoom inicial de 2x (si el celular lo permite), linterna y cambio de camara.
+var nativo = null, camIdx = -1;
 function abrirCam() {
   $('cam').classList.remove('oculto'); $('cam-tit').textContent = TEXTO[tipo].cam;
   $('cam-ult').textContent = 'Pon el código de barras dentro del recuadro'; $('cam-ult').className = 'ult';
   $('cam-cuenta').textContent = esc[tipo].length ? esc[tipo].length + ' piezas escaneadas' : '';
-  var conZX = function () {
-    if (!window.ZXing) { cerrarCam(); msg('error', 'No cargó el lector de códigos. Revisa el internet y recarga la página, o usa "Tomar foto".'); return; }
-    camVivo(detectorZX());
-  };
-  if ('BarcodeDetector' in window && BarcodeDetector.getSupportedFormats) {
-    BarcodeDetector.getSupportedFormats().then(function (f) {
-      if (f.indexOf('code_128') < 0) { conZX(); return; }
-      var det = new BarcodeDetector({ formats: ['code_128'] });
-      camVivo(function (v) { return det.detect(v).then(function (cs) { return cs.map(function (c) { return c.rawValue; }); }); });
-    }, conZX);
-  } else conZX();
+  elegirDetector().then(camVivo, function (e) { errCam(e); });
 }
-// ZXing sobre la franja del centro del video, reducida (rapido aun en celulares sencillos)
+function elegirDetector() {
+  if ('BarcodeDetector' in window && BarcodeDetector.getSupportedFormats) {
+    return BarcodeDetector.getSupportedFormats().then(function (f) {
+      if (f.indexOf('code_128') < 0) return detectorWasm();
+      var d = new BarcodeDetector({ formats: ['code_128'] });
+      return function (v) { return d.detect(v).then(function (cs) { return cs.map(function (c) { return c.rawValue; }); }); };
+    }, detectorWasm);
+  }
+  return detectorWasm();
+}
+// Franja del centro del cuadro (donde esta el recuadro), a resolucion completa
+function franja_(v, cv, cx) {
+  var w = v.videoWidth, h = v.videoHeight;
+  if (!w || !h) return null;
+  var sy = Math.round(h * 0.25), sh = Math.round(h * 0.5);
+  if (cv.width !== w || cv.height !== sh) { cv.width = w; cv.height = sh; }
+  cx.drawImage(v, 0, sy, w, sh, 0, 0, w, sh);
+  return cv;
+}
+function detectorWasm() {
+  if (!window.ZXingWASM) return Promise.resolve(detectorZX());
+  var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  var opc = { formats: ['Code128'], tryHarder: true, tryRotate: false, tryInvert: false, tryDownscale: true, maxNumberOfSymbols: 3 };
+  var wasm = 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/reader/zxing_reader.wasm';
+  return ZXingWASM.prepareZXingModule({ overrides: { locateFile: function (f, pre) { return /\.wasm$/.test(f) ? wasm : pre + f; } }, fireImmediately: true }).then(function () {
+    return function (v) {
+      var c = franja_(v, cv, cx);
+      if (!c) return Promise.resolve([]);
+      return ZXingWASM.readBarcodes(cx.getImageData(0, 0, c.width, c.height), opc)
+        .then(function (rs) { return rs.filter(function (r) { return r.isValid; }).map(function (r) { return r.text; }); });
+    };
+  }, function () { return detectorZX(); });
+}
+// Respaldo: ZXing en JavaScript sobre la misma franja
 function detectorZX() {
+  if (!window.ZXing) throw new Error('no cargó el lector de códigos; revisa el internet y recarga la página');
   var h = new Map();
   h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.CODE_128]);
   var r = new ZXing.MultiFormatReader(); r.setHints(h);
@@ -464,15 +496,11 @@ function detectorZX() {
   var rT = new ZXing.MultiFormatReader(); rT.setHints(hT);
   var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }), n = 0;
   return function (v) {
-    var w = v.videoWidth, hh = v.videoHeight;
-    if (!w || !hh) return Promise.resolve([]);
-    var sy = Math.round(hh * 0.2), sh = Math.round(hh * 0.6), k = Math.min(1, 1000 / w);
-    cv.width = Math.round(w * k); cv.height = Math.round(sh * k);
-    cx.drawImage(v, 0, sy, w, sh, 0, 0, cv.width, cv.height);
+    var c = franja_(v, cv, cx);
+    if (!c) return Promise.resolve([]);
     try {
-      var bm = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)));
-      var res = (++n % 3 === 0 ? rT : r).decodeWithState(bm);
-      return Promise.resolve([res.getText()]);
+      var bm = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)));
+      return Promise.resolve([(++n % 3 === 0 ? rT : r).decodeWithState(bm).getText()]);
     } catch (e) { return Promise.resolve([]); }
   };
 }
@@ -482,26 +510,98 @@ function errCam(e) {
   msg('error', n === 'NotAllowedError' ? 'El celular no dio permiso de usar la cámara. Toca el candado junto a la dirección, permite la cámara y vuelve a intentar.'
              : 'No pude abrir la cámara (' + escH(e && (e.message || e.name) || e) + '). Usa "Tomar foto" o la pistola.');
 }
+function guardado_(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 function camVivo(detectar) {
   var v = $('video');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { errCam(new Error('este navegador no deja usar la cámara')); return; }
-  navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }).then(function (st) {
+  var vid = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+  var dev = camIdx >= 0 ? (nativo && nativo.traseras || [])[camIdx] : guardado_('inv_cam');
+  if (dev) vid.deviceId = { exact: dev }; else vid.facingMode = { ideal: 'environment' };
+  navigator.mediaDevices.getUserMedia({ audio: false, video: vid }).catch(function (e) {
+    if (dev && e && e.name === 'OverconstrainedError') { guardado_('inv_cam', ''); return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); }
+    throw e;
+  }).then(function (st) {
     if ($('cam').classList.contains('oculto')) { st.getTracks().forEach(function (k) { k.stop(); }); return; }
-    var yo = nativo = { st: st };
+    var track = st.getVideoTracks()[0], antes = nativo;
+    var yo = nativo = { st: st, track: track, traseras: antes && antes.traseras || null };
     v.srcObject = st;
     var pl = v.play(); if (pl && pl.catch) pl.catch(function () { });
-    (function paso() {
+    ajustarCamara_(yo);
+    camaras_(yo);
+    var ocupado = false;
+    var sig = function () {
       if (nativo !== yo) return;
-      if (v.readyState < 2) { setTimeout(paso, 150); return; }
-      detectar(v).then(function (l) { if (nativo === yo) l.forEach(function (x) { agregarFolio(x); }); }, function () { })
-        .then(function () { setTimeout(paso, 120); });
-    })();
+      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paso); else setTimeout(paso, 60);
+    };
+    function paso() {
+      if (nativo !== yo) return;
+      if (ocupado || v.readyState < 2) { sig(); return; }
+      ocupado = true;
+      Promise.resolve().then(function () { return detectar(v); })
+        .then(function (l) { if (nativo === yo) l.forEach(function (x) { agregarFolio(x); }); }, function () { })
+        .then(function () { ocupado = false; sig(); });
+    }
+    sig();
   }, errCam);
+}
+// Enfoque y exposicion continuos, zoom inicial y controles (solo si el celular los ofrece)
+function ajustarCamara_(s) {
+  var caps = {};
+  try { caps = s.track.getCapabilities ? s.track.getCapabilities() : {}; } catch (e) { }
+  var adv = {};
+  if (caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) adv.focusMode = 'continuous';
+  if (caps.exposureMode && caps.exposureMode.indexOf('continuous') >= 0) adv.exposureMode = 'continuous';
+  var z = $('cam-zoom'), zv = $('cam-zv');
+  if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+    var ini = +(guardado_('inv_zoom') || 2);
+    ini = Math.min(caps.zoom.max, Math.max(caps.zoom.min, ini));
+    adv.zoom = ini;
+    z.min = caps.zoom.min; z.max = Math.min(caps.zoom.max, 8); z.step = caps.zoom.step || 0.1; z.value = ini;
+    zv.textContent = (+ini).toFixed(1) + 'x';
+    z.classList.remove('oculto'); zv.classList.remove('oculto');
+    z.oninput = function () {
+      var val = +z.value; zv.textContent = val.toFixed(1) + 'x'; guardado_('inv_zoom', String(val));
+      s.track.applyConstraints({ advanced: [{ zoom: val }] }).catch(function () { });
+    };
+  } else { z.classList.add('oculto'); zv.classList.add('oculto'); }
+  var luz = $('cam-luz');
+  if (caps.torch) {
+    luz.classList.remove('oculto'); luz.classList.remove('on');
+    luz.onclick = function () {
+      var on = !luz.classList.contains('on');
+      s.track.applyConstraints({ advanced: [{ torch: on }] }).then(function () { luz.classList.toggle('on', on); }, function () { });
+    };
+  } else luz.classList.add('oculto');
+  if (Object.keys(adv).length) s.track.applyConstraints({ advanced: [adv] }).catch(function () { });
+}
+// Si hay varias camaras traseras (gran angular, macro...), boton para cambiar a la que enfoque mejor
+function camaras_(s) {
+  var b = $('cam-otra');
+  if (!navigator.mediaDevices.enumerateDevices) { b.classList.add('oculto'); return; }
+  navigator.mediaDevices.enumerateDevices().then(function (ds) {
+    var vs = ds.filter(function (d) { return d.kind === 'videoinput'; });
+    var tras = vs.filter(function (d) { return !/front|frontal|user|delant/i.test(d.label); }).map(function (d) { return d.deviceId; });
+    if (!tras.length) tras = vs.map(function (d) { return d.deviceId; });
+    s.traseras = tras;
+    var actual = (s.track.getSettings && s.track.getSettings().deviceId) || '';
+    if (actual) camIdx = tras.indexOf(actual);
+    b.classList.toggle('oculto', tras.length < 2);
+    b.onclick = function () {
+      if (tras.length < 2) return;
+      camIdx = (camIdx + 1) % tras.length;
+      guardado_('inv_cam', tras[camIdx]);
+      var n = nativo; nativo = { traseras: tras };
+      try { n.st.getTracks().forEach(function (k) { k.stop(); }); } catch (e) { }
+      $('cam-ult').textContent = 'Cámara ' + (camIdx + 1) + ' de ' + tras.length; $('cam-ult').className = 'ult';
+      elegirDetector().then(camVivo, errCam);
+    };
+  }, function () { b.classList.add('oculto'); });
 }
 function cerrarCam() {
   $('cam').classList.add('oculto');
   if (lector) { var l = lector; lector = null; try { l.reset(); } catch (e) { } }
   if (nativo) { var n = nativo; nativo = null; try { n.st.getTracks().forEach(function (k) { k.stop(); }); } catch (e) { } try { $('video').srcObject = null; } catch (e) { } }
+  camIdx = -1;
 }
 // Foto tomada con la camara del celular: se reduce y se lee (si no sale, se prueba mas chica)
 function leerFoto(file) {
