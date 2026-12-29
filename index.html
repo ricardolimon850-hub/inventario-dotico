@@ -310,6 +310,16 @@ function entrar() {
     $('tab-pers').classList.toggle('oculto', !q.admin);
     $('mano').classList.toggle('oculto', !q.admin);
     $('c-folio-mano').classList.toggle('oculto', !q.admin);
+    $('salir').disabled = false;
+    document.querySelector('.tabs').classList.toggle('oculto', !!q.calidad);
+    msg('', ''); ultimo.txt = '';
+    if (q.calidad) {
+      tipo = 'conteo'; q.vistos = new Set(); q.pendientes = 0;
+      ['vista-hist','vista-pers','barra','cargando'].forEach(function(id){$(id).classList.add('oculto');});
+      $('vista-mov').classList.remove('oculto');
+      ['explica','res-sku','esc-lista','tot'].forEach(function(id){$(id).textContent='';});
+      $('pistola').value=''; return;
+    }
     cargar();
   }).catch(function (e) { $('e-msg').innerHTML = '<div class="error">' + escH(e.message || e) + '</div>'; })
     .then(function () { $('b-entrar').disabled = false; });
@@ -360,6 +370,33 @@ function vista() {
 }
 
 /* ---------- Escaneo ---------- */
+async function registrarCalidad(f) {
+  var u = YO;
+  if (u.vistos.has(f)) return avisoCam(f + ' ya escaneado', true);
+  u.vistos.add(f); u.pendientes++;
+  $('salir').disabled = true;
+  $('cam-ult').textContent = 'Registrando ' + f;
+  try {
+    await run('invCalidad', PIN, u.sesion, f);
+    if (YO !== u) return;
+    esc.conteo.push({folio:f});
+    $('tot').textContent = esc.conteo.length + ' registradas';
+    $('esc-lista').textContent = f + ' registrado';
+    avisoCam(f + ' registrado', false);
+  } catch (e) {
+    u.vistos.delete(f);
+    if (YO !== u) return;
+    ultimo.txt = '';
+    avisoCam(f + ' sin confirmar. Reintenta.', true);
+    msg('error', escH(f + ': ' + (e.message || e)));
+  } finally {
+    u.pendientes--;
+    if (YO === u) $('salir').disabled = u.pendientes > 0;
+  }
+}
+window.addEventListener('beforeunload', function(e){
+  if (YO && YO.pendientes) { e.preventDefault(); e.returnValue=''; }
+});
 function agregarFolio(txt, deFoto) {
   var f = String(txt || '').trim().toUpperCase().replace(/\s+/g, '');
   // Una pistola configurada con otro teclado puede cambiar los guiones por otro signo: D'261210'1035 -> D-261210-1035
@@ -370,6 +407,8 @@ function agregarFolio(txt, deFoto) {
   ultimo = { txt: f, t: ahora };
   if (!RE_FOLIO.test(f)) { avisoCam('No es un folio de DOTICO: ' + f, true); return; }
   var l = esc[tipo];
+  if (!YO) return;
+  if (YO.calidad) return registrarCalidad(f);
   if (l.some(function (x) { return x.folio === f; })) { avisoCam(f + ' ya estaba escaneado', true); return; }
   l.unshift({ folio: f, cands: [], fila: 0, estado: 'pend' });
   avisoCam(f + ' agregado', false);
@@ -448,7 +487,7 @@ function lectorZX() {
 // con enfoque continuo, zoom inicial de 2x (si el celular lo permite), linterna y cambio de camara.
 var nativo = null, camIdx = -1;
 function abrirCam() {
-  $('cam').classList.remove('oculto'); $('cam-tit').textContent = TEXTO[tipo].cam;
+  $('cam').classList.remove('oculto'); $('cam-tit').textContent = YO.calidad ? 'Calidad' : TEXTO[tipo].cam;
   $('cam-ult').textContent = 'Pon el código de barras dentro del recuadro'; $('cam-ult').className = 'ult';
   $('cam-cuenta').textContent = esc[tipo].length ? esc[tipo].length + ' piezas escaneadas' : '';
   elegirDetector().then(camVivo, function (e) { errCam(e); });
