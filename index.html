@@ -314,7 +314,7 @@ function entrar() {
     document.querySelector('.tabs').classList.toggle('oculto', !!q.calidad);
     msg('', ''); ultimo.txt = '';
     if (q.calidad) {
-      tipo = 'conteo'; q.vistos = new Set(); q.enCurso = new Set(); q.fallos = new Set(); q.pendientes = 0;
+      tipo = 'conteo'; q.dia = q.dia || diaCalidad(); q.previos = new Set(q.registrados || []); q.vistos = new Set(); q.enCurso = new Set(); q.fallos = new Set(); q.pendientes = 0;
       ['vista-hist','vista-pers','barra','cargando'].forEach(function(id){$(id).classList.add('oculto');});
       $('vista-mov').classList.remove('oculto');
       ['explica','res-sku','esc-lista','tot'].forEach(function(id){$(id).textContent='';});
@@ -370,6 +370,13 @@ function vista() {
 }
 
 /* ---------- Escaneo ---------- */
+var relojCalidad = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'});
+function diaCalidad(){return relojCalidad.format(new Date());}
+function actualizarDiaCalidad(u) {
+  var dia = diaCalidad();
+  if(dia === u.dia) return;
+  u.dia = dia; u.previos.clear(); u.vistos.clear(); esc.conteo = []; ultimo.txt = '';
+}
 function estadoCalidad(u) {
   var estado = u.vistos.size + ' leídas · ' + (u.pendientes ? u.pendientes + ' pendientes' : 'guardadas');
   if (u.fallos.size) estado += ' · Volver a escanear: ' + Array.from(u.fallos).join(', ');
@@ -378,9 +385,11 @@ function estadoCalidad(u) {
 }
 async function registrarCalidad(f) {
   var u = YO;
-  if (u.vistos.has(f)) {
+  var diaLectura = u.dia;
+  if (u.previos.has(f) || u.vistos.has(f) || u.enCurso.has(f)) {
     if (u.enCurso.has(f)) return;
-    avisoCam(f + ' ya registrado', true);
+    $('esc-lista').textContent = f + ' ya registrado hoy';
+    avisoCam(f + ' ya registrado hoy', true);
     estadoCalidad(u);
     return;
   }
@@ -391,7 +400,14 @@ async function registrarCalidad(f) {
   estadoCalidad(u);
   try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
   try {
-    await run('invCalidad', PIN, u.sesion, f);
+    var respuesta = await run('invCalidad', PIN, u.sesion, f);
+    if (YO !== u || diaLectura !== u.dia) return;
+    if (respuesta && respuesta.duplicado) {
+      u.vistos.delete(f); u.previos.add(f);
+      $('esc-lista').textContent = f + ' ya registrado hoy';
+      avisoCam(f + ' ya registrado hoy', true);
+      return;
+    }
     if (YO !== u) return;
     esc.conteo.push({folio:f});
     if (u.ultimo === f && $('cam-ult').textContent === f + ' leído') {
@@ -417,6 +433,7 @@ function agregarFolio(txt, deFoto) {
   var solo = f.replace(/[^0-9A-Z]/g, '');
   if (/^D\d{10}$/.test(solo)) f = 'D-' + solo.slice(1, 7) + '-' + solo.slice(7);
   var ahora = Date.now();
+  if (YO && YO.calidad) actualizarDiaCalidad(YO);
   if (f === ultimo.txt && ahora - ultimo.t < 2500) return;          // la camara lee el mismo codigo varias veces
   ultimo = { txt: f, t: ahora };
   if (!RE_FOLIO.test(f)) { avisoCam('No es un folio de DOTICO: ' + f, true); return; }
