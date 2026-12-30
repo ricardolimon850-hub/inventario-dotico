@@ -131,6 +131,58 @@
   .cam-pie .ult.mal { color: #ff8a80; }
   .cam-pie .cuenta { color: #bdc1c6; font-size: 13px; margin-top: 4px; }
   .pin-nuevo { font-size: 26px; letter-spacing: 4px; font-weight: 500; color: var(--tinta); }
+.cam.precisa .guia{left:10%;right:10%;top:42.5%;height:15%;border:3px solid white;box-sizing:border-box;box-shadow:0 0 0 100vmax #020b19b8;border-radius:4px;pointer-events:none}
+.cam.precisa .guia:after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#ff4242;box-shadow:0 0 7px #ef3030}
+.cam.precisa .guia.bien,.cam.precisa .guia.bien:after{border-color:#41f99c}
+.cam.precisa .guia.bien:after{background:#41f99c;box-shadow:0 0 12px #41f99c}
+.cam.precisa .guia.mal{border-color:#ffbd45}
+.cam.precisa .cam-pie{height:116px;overflow:auto}
+.cam.precisa .cam-top{min-height:58px}
+body.wa{background:#f1f5f6;color:#122e40}
+.wa header,.wa #vista-mov,.wa #vista-hist,.wa #vista-pers,.wa #barra,.wa #cargando{display:none!important}
+.wa main.marco{max-width:650px;margin:auto;padding:12px 14px 95px}
+#wh{--nav:#102f42;--green:#006d61;line-height:1.4;font-family:system-ui,sans-serif}
+#wh *{box-sizing:border-box}
+#wh button,#wh select,#wh input,#wh dialog{font:inherit}
+#wh button,#wh select{color:var(--nav);background:white;border:1px solid #cedbde;cursor:pointer;border-radius:12px;min-height:44px;font-weight:650;padding:9px 13px}
+#wh button:disabled{opacity:.48;cursor:default}
+#wh button:active{transform:scale(.98)}
+#wh .whrow{display:flex;align-items:center;gap:9px;justify-content:space-between}
+#wh .whhead{padding:6px 0 16px;font-size:17px}
+#wh .whhead strong{font-weight:850;letter-spacing:.06em}
+#wh small{font-size:13px;color:#506673;display:block}
+#wh .whnav{display:flex;background:#dfe8eb;padding:4px;border-radius:14px;margin-bottom:14px}
+#wh .whnav button{min-width:0;flex:1;padding:8px 2px;border:none;background:transparent;font-size:14px}
+#wh .whnav button[aria-pressed=true]{background:#fff;box-shadow:0 2px 5px #15374415;color:var(--green)}
+#wh .whcard{padding:17px;border-radius:17px;background:white;border:1px solid #dce5e8;margin-bottom:12px}
+#wh .whhero{color:white;background:var(--nav);padding:21px;border-radius:18px;margin-bottom:12px}
+#wh .whhero small{color:#9bead7;letter-spacing:.07em;font-weight:750}
+#wh h2{font-size:24px;line-height:1.19;letter-spacing:-.025em;margin:9px 0}
+#wh p{margin:6px 0 12px}
+#wh .whhero p{color:#dbe9ee;font-size:15px}
+#wh button.whcta{display:flex;align-items:center;justify-content:center;gap:10px;background:#85efd0;color:#073731;border:0;width:100%;min-height:55px;font-size:18px;margin-top:18px}
+#wh .whcta svg{width:24px;height:24px}
+#wh .whsave{background:var(--green);color:white;flex:1;border:0;min-height:50px}
+#wh .whfoot{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:#fff;width:min(100%,640px);padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #062d3914;z-index:4}
+#wh .whnotice{background:#dcf4eb;color:#115646;border-radius:12px;padding:12px;margin-bottom:12px;overflow-wrap:anywhere}
+#wh .whwarn{color:#79400b;background:#fff0d4}
+#wh .whitem{padding:11px 0;border-bottom:1px solid #e2eaec;overflow-wrap:anywhere}
+#wh .whgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+#wh .whgrid button{text-align:left;padding:14px;font-size:22px;border-left:5px solid #afc2cb}
+#wh .whgrid button.lleno{border-color:var(--green);background:#e2f5ef}
+#wh details{margin-top:12px}
+#wh summary{cursor:pointer;padding:8px 0;font-weight:650}
+#wh input{border:1px solid #b3c7ce;border-radius:9px;padding:12px;width:100%;font-size:17px}
+#wh select{width:100%;margin-bottom:12px}
+#wh dialog{border:0;width:min(92%,440px);border-radius:18px;padding:20px;color:var(--nav)}
+#wh dialog::backdrop{background:#061c30aa}
+#wh .whred{background:#9c3427;color:#fff}
+#wh .whbtn{margin:6px 0}
+#wh .whstrong{font-size:19px;font-weight:740}
+#wh .whmuted{font-size:13px;color:#4a6474;text-align:center}
+#wh .whline{display:flex;gap:10px;align-items:center;padding:10px 0}
+#wh .whline b{background:#def4ee;border-radius:9px;padding:8px;color:var(--green);min-width:65px;text-align:center}
+
 </style>
 </head>
 <body>
@@ -158,7 +210,7 @@
 </header>
 
 <main class="marco">
-  <div id="msg"></div>
+  <div id="msg"></div><section id="wh"></section>
   <div id="cargando" class="cargando oculto"><div class="giro"></div>Cargando el stock…</div>
   <section id="vista-mov" class="oculto">
     <p class="explica" id="explica"></p>
@@ -292,12 +344,221 @@ function run(fn) {
     .then(function (j) {
       if (j && j.ok) return j.r;
       var m = String(j && j.error || 'Error desconocido');
-      if (/PIN incorrecto|Demasiados PIN/.test(m) && YO) salir(m);
+      if (/PIN incorrecto|Demasiados PIN/.test(m) && YO && !(fn==='almacen'&&args[1]?.admin)) salir(m);
       throw new Error(m);
     });
 }
 
 /* ---------- Entrar ---------- */
+function restringido(){return !!(YO && (YO.calidad||YO.almacen))}
+function recorteROI(w,h,v,g){
+  if(!w||!h||!v.width||!v.height||g.width<=0||g.height<=0)return null;
+  const k=Math.max(v.width/w,v.height/h);
+  const x=(g.left-v.left+(w*k-v.width)/2)/k,y=(g.top-v.top+(h*k-v.height)/2)/k;
+  const a=Math.max(0,Math.ceil(x)),b=Math.max(0,Math.ceil(y));
+  const ancho=Math.min(w,Math.floor(x+g.width/k))-a,alto=Math.min(h,Math.floor(y+g.height/k))-b;
+  return ancho>0&&alto>0?[a,b,ancho,alto]:null;
+}
+function recortarVideo(v,cv,cx){
+  let g=document.querySelector('.guia'),rect=g.getBoundingClientRect();
+  const r=recorteROI(v.videoWidth,v.videoHeight,v.getBoundingClientRect(),{left:rect.left+g.clientLeft,top:rect.top+g.clientTop,width:g.clientWidth,height:g.clientHeight});
+  if(!r)return null;
+  if(cv.width!==r[2]||cv.height!==r[3]){cv.width=r[2];cv.height=r[3]}
+  cx.drawImage(v,...r,0,0,r[2],r[3]);return cv;
+}
+let flashROI,alertaROI=0;
+function marcaROI(ok){
+ if(!restringido())return;
+ const g=document.querySelector('.guia');
+ clearTimeout(flashROI);g.classList.remove('bien','mal');g.classList.add(ok?'bien':'mal');
+ flashROI=setTimeout(()=>g.classList.remove('bien','mal'),490);
+}
+function procesarROI(l){
+ if(!restringido()){l.forEach(x=>agregarFolio(x));return}
+ if(l.length>1){
+  if(Date.now()-alertaROI>1200){alertaROI=Date.now();avisoCam('Hay varios códigos. Aísla uno.',true)}
+  return;
+ }
+ if(l.length===1)agregarFolio(l[0]);
+}
+async function lectorRecorte(){
+ if(window.BarcodeDetector&&BarcodeDetector.getSupportedFormats){
+  try{if((await BarcodeDetector.getSupportedFormats()).includes('code_128')){
+   const d=new BarcodeDetector({formats:['code_128']});
+   return async c=>(await d.detect(c)).map(x=>x.rawValue);
+  }}catch(e){}
+ }
+ if(!window.ZXingWASM)throw Error('No se pudo cargar el lector múltiple. Recarga la página.');
+ await ZXingWASM.prepareZXingModule({overrides:{locateFile:(f,p)=>f.endsWith('.wasm')?'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/reader/zxing_reader.wasm':p+f},fireImmediately:true});
+ return async c=>(await ZXingWASM.readBarcodes(c.getContext('2d').getImageData(0,0,c.width,c.height),{formats:['Code128'],tryHarder:true,tryRotate:false,tryDownscale:true,maxNumberOfSymbols:4})).filter(x=>x.isValid).map(x=>x.text);
+}
+async function detectorROI(){
+ const detectar=await lectorRecorte(),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+ return v=>{let c=recortarVideo(v,cv,cx);return c?detectar(c):[]};
+}
+async function fotoROI(file){
+ if(!file)return;
+ const usuario=YO,url=URL.createObjectURL(file),im=new Image();im.src=url;
+ try{
+  await im.decode();const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const w=im.naturalWidth,h=im.naturalHeight,r=recorteROI(w,h,{left:0,top:0,width:w,height:h},{left:w*.1,top:h*.425,width:w*.8,height:h*.15});
+  cv.width=r[2];cv.height=r[3];cx.drawImage(im,...r,0,0,cv.width,cv.height);
+  const l=await (await lectorRecorte())(cv);
+  if(YO!==usuario)return;
+  if(!l.length)throw Error('Centra un código en la franja central de la foto.');
+  ultimo.txt='';procesarROI(l);
+ }catch(e){msg('aviso',escH(e.message))}finally{URL.revokeObjectURL(url);$('foto').value=''}
+}
+let W=null;
+function whStart(){
+ document.body.classList.add('wa');tipo='conteo';
+ W={busy:false,data:null,mode:'Movimiento',ids:[],pos:'',note:'',warn:false,view:'scan',detail:'',reader:false};
+ whLoad();
+}
+function whReset(){W.ids=[];W.pos='';W.note='';W.warn=false;ultimo.txt='';W.detail=''}
+function whDirty(){return W&&(W.ids.length||W.pos)}
+function whDiscard(){return !whDirty()||confirm('¿Descartar la selección sin guardar?')}
+function whBusy(flag){W.busy=flag;YO.pendientes=flag?1:0;whRender()}
+async function whLoad(){
+ const w=W;whBusy(true);
+ try{
+ const d=await run('almacen',PIN,{op:'ver'});if(W!==w)return;
+ w.data=d;w.loc=new Map(d.piezas.map(r=>[r[0],r[1]]));w.q=new Set(d.calidad);
+ }catch(e){if(W===w){w.data=null;w.note=e.message;w.warn=true}}
+ finally{if(W===w)whBusy(false)}
+}
+function whCount(){return W.mode==='Conteo'}
+function whButton(act,title,cls='',disabled=false){return '<button type="button" data-wh="'+act+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+title+'</button>'}
+function whStep(){
+ if(whCount())return W.pos?'Cuenta las piezas de '+W.pos:'Escanea la posición';
+ if(W.pos==='SALIDA')return 'Escanea las piezas que salen';
+ if(W.pos)return 'Escanea las piezas para '+W.pos;
+ if(W.ids.length)return 'Escanea el destino';
+ return W.mode==='Daño'?'Escanea la pieza dañada':'¿Qué vas a mover?';
+}
+function whRender(){
+ if(!W)return;
+ const {data:d,ids,pos,mode,busy,view}=W,n=ids.length,B=whButton,E=escH;
+ const card=t=>'<div class="whcard">'+t+'</div>',row=t=>'<div class="whrow">'+t+'</div>',note=(t,err)=>'<div role="status" class="whnotice '+(err?'whwarn':'')+'">'+t+'</div>';
+ let html='<div class="whrow whhead"><div><strong>DOTICO</strong>　Almacén<small>'+(d?d.piezas.length+' piezas ubicadas':'Conectando…')+'</small></div>'+B('exit','Salir','',busy)+'</div>';
+ if(d)html+='<div class="whnav">'+[['scan','Mover'],['count','Contar'],['map','Mapa'],['admin','Revisar'+(d.pendientes.length?' ('+d.pendientes.length+')':'')]].map(([a,t])=>B(a,t,'',busy).replace('data-wh','aria-pressed="'+(view===a)+'" data-wh')).join('')+'</div>';
+ if(W.note)html+=note(E(W.note),W.warn);
+ if(W.warn&&W.note.includes('Cambió el almacén')&&!busy)html+=B('refresh','Actualizar sin borrar la lista','whbtn');
+ if(busy)html+=card('<div class="whline"><div class="giro"></div> '+(W.saving?'Guardando…':'Actualizando almacén…')+'</div>');
+ else if(!d)html+=B('reload','Reintentar');
+ else if(view==='map'){
+ html+=row('<b>14 posiciones</b>'+B('reload','Actualizar'))+'<div class="whgrid">';
+ for(const z of ['A','B','C','D','E','F','G'])for(const j of [1,2]){
+ const k=z+j,count=d.piezas.filter(r=>r[1]===k).length;
+ html+=B('pos'+k,k+'<small>'+(count?count+' piezas':'Libre')+'</small>',count?'lleno':'')}
+ html+='</div>';
+ if(W.detail)html+='<dialog id="whDialog"><h2>'+W.detail+'</h2>'+(d.piezas.filter(r=>r[1]===W.detail).map(r=>'<div class="whitem">'+E(r[0])+'<small>'+E(r.slice(2).join(' · '))+'</small></div>').join('')||'<p>Sin piezas</p>')+B('back','Cerrar')+'</dialog>';
+ }else if(view==='admin'){
+ if(d.inicial)html+=card('<h2>Finalizar carga inicial</h2><p>Ubica primero las piezas ya incluidas en stock. Al cerrar esta etapa, los ingresos nuevos sumarán existencias.</p>'+B('cerrar','Cerrar con PIN de administrador'));
+ html+=card('<h2>Conteos por revisar</h2>'+(d.pendientes.map((r,i)=>'<div class="whitem"><b>'+E(r[1])+' · '+E(r[0])+'</b><p>'+r[2]+' esperadas · '+r[3]+' leídas</p>'+['Retirar','Incorporar','Reubicar'].map((t,j)=>r[j+4]?'<p>'+t+' · '+E(r[j+4])+'</p>':'').join('')+row(B('no'+i,'Rechazar')+B('ok'+i,'Autorizar','whsave'))+'</div>').join('')||'Todo al día. No hay diferencias pendientes.'))+B('reload','Actualizar');
+ }else if(d.inicial&&whCount()){
+ html+=card('<h2>Primero ubica el inventario</h2><p>Cuando termines la carga inicial, un administrador podrá habilitar los conteos desde Revisar.</p>'+B('scan','Volver a la carga'));
+ }else{
+ if(!d.inicial&&!whCount())html+='<select id="whMode" aria-label="Operación">'+['Movimiento','Daño','Devolución','Corrección'].map((v,i)=>'<option value="'+v+'" '+(mode===v?'selected':'')+'>'+['Ingresar, mover o retirar','Daño · retirar del stock','Devolución · reingresar','Corrección · cambiar posición'][i]+'</option>').join('')+'</select>';
+ const hint=whCount()?'Escanea todas las piezas de una sola posición. Los ajustes requieren autorización.':pos?'Puedes seguir escaneando. Al terminar, revisa la lista y guarda.':n?'Pieza '+ids[0]+(d.inicial?' · Lee A1 a G2.':' · Lee una posición o SALIDA.'):d.inicial?'Asigna un lugar a las piezas que ya están en stock. La cantidad no cambia.':'Empieza por una pieza o por la posición de destino.';
+ html+='<div class="whhero"><small>'+ (d.inicial?'CARGA INICIAL  ·  SIN SUMAR STOCK':whCount()?'CONTEO FÍSICO':mode.toUpperCase())+'</small><h2>'+whStep()+'</h2><p>'+E(hint)+'</p>'+B('camera',$('b-cam').querySelector('svg').outerHTML+'Escanear','whcta')+'</div>';
+ html+='<details id="whGun" '+(W.reader?'open':'')+'><summary>Usar lector USB o Bluetooth</summary><input id="whScan" inputmode="none" autocomplete="off" placeholder="Toca aquí y lee el código"></details>';
+ if(!n&&!pos&&!whCount())html+=card('<b>El orden indica la operación</b><div class="whline"><b>Una</b> Pieza → posición</div><div class="whline"><b>Varias</b> Posición → piezas</div>'+(d.inicial?'':'<small>Para retirar, usa el código SALIDA en lugar de la posición.</small>'));
+ if(n||pos){
+ const sin=ids.filter(x=>!W.q.has(x)&&!W.loc.has(x)&&pos!=='SALIDA');
+ if(sin.length)html+=note('Sin registro de Calidad · '+E(sin.join(', '))+'<br>El ingreso está permitido.',true);
+ if(whCount()&&pos){
+ const falta=d.piezas.filter(r=>r[1]===pos&&!ids.includes(r[0])).map(r=>r[0]),extra=ids.filter(x=>W.loc.get(x)!==pos);
+ html+=card('<b>Revisión de '+pos+'</b><p>Sin leer · '+(falta.join(', ')||'Ninguna')+'</p>Fuera de lista · '+(extra.join(', ')||'Ninguna'))}
+ html+=card(row('<b>'+(pos||'Sin destino')+' · '+n+' piezas</b>'+B('reset','Reiniciar'))+ids.map((x,i)=>row('<div class="whitem">'+E(x)+'<small>'+E(W.loc.get(x)||'Sin ubicación')+' → '+(pos||'…')+'</small></div>'+B('del'+i,'Quitar'))).reverse().join(''));
+ if(pos&&(n||whCount()))html+='<div class="whrow whfoot">'+B('save',whCount()?'Enviar conteo de '+pos:pos==='SALIDA'?'Confirmar salida · '+n:'Guardar en '+pos+' · '+n,'whsave'+(pos==='SALIDA'?' whred':''))+'</div>';
+ }
+ if(d.inicial)html+='<p class="whmuted">Al terminar la carga, abre Revisar.</p>';
+ }
+ $('wh').innerHTML=html;
+ if($('whDialog'))$('whDialog').showModal();
+ if($('whScan')&&W.reader)$('whScan').focus({preventScroll:true});
+}
+function whRead(f){
+ if(!W||!W.data||W.busy)return;
+ const z=/^[A-G][12]$/.test(f),sale=f==='SALIDA',n=W.ids.length,prev=W.loc.get(f);
+ function say(t,bad=false){
+  W.note=t;W.warn=bad;avisoCam(t,bad);msg('','');
+  $('cam-cuenta').textContent=whStep()+' · '+W.ids.length+' en lista';
+  if(!bad&&navigator.vibrate)navigator.vibrate(40);
+  if($('cam').classList.contains('oculto'))whRender();
+ }
+ if(z||sale){
+  if(sale&&(W.data.inicial||whCount()||['Corrección','Devolución'].includes(W.mode)))return say('SALIDA no aplica aquí',true);
+  if(z&&W.mode==='Daño')return say('Usa el código SALIDA',true);
+  if(W.pos===f)return; if(W.pos&&n)return say('Guarda la lista antes de cambiar de destino',true);
+  
+  if(n&&W.loc.get(W.ids[0])===f)return say('Ya está en '+f,true);
+  if(n&&sale&&!W.loc.get(W.ids[0]))return say('Sin ubicación de origen',true);
+  W.pos=f;say(f+' seleccionado');
+  if(n){cerrarCam();whRender()}
+  return;
+ }
+ if(!/^(D|RS)-\d{6}-\d{4}$/.test(f))return say('Usa una etiqueta DOTICO o una posición',true);
+ if(whCount()&&!W.pos)return say('Primero escanea la posición',true);
+ if(!W.pos&&n)return say('Ahora escanea el destino',true);
+ if(W.ids.includes(f))return say('Ya está en la lista',true);
+ if(!whCount()&&prev&&prev===W.pos)return say('Ya está en '+prev,true);
+ if((W.pos==='SALIDA'||['Corrección','Daño'].includes(W.mode))&&!prev)return say('Pieza sin origen',true);
+ if(W.mode==='Devolución'&&prev)return say('Ya está en '+prev,true);
+ W.ids.push(f);
+ const sin=!prev&&!W.q.has(f);
+ say(f+(sin?' · Sin Calidad. Puedes continuar.':' · En lista'));
+}
+async function whSubmit(op,ref,admin){
+ const w=W;if(!w||w.busy)return;
+ const payload={op,ref,admin,modo:w.mode,ids:w.ids.slice(),pos:w.pos,inicial:w.data.inicial,version:w.data.version};
+ w.saving=true;whBusy(true);
+ try{
+ const res=await run('almacen',PIN,payload);if(W!==w)return;
+ whReset();w.saving=false;w.note=res.mensaje;
+ if(res.avisos?.length){w.warn=true;w.note+=' · Sin Calidad: '+res.avisos.join(', ')}
+ if(op==='cerrar')w.view='scan';
+ await whLoad();
+ }catch(e){if(W===w){w.note=e.message;w.warn=true;w.saving=false;whBusy(false)}}
+ window.scrollTo(0,0)
+}
+function whAuth(op,ref){
+ $('wh').insertAdjacentHTML('beforeend','<dialog id="whAuth"><form><h2>'+({cerrar:'¿Finalizar carga inicial?',aprobar:'¿Aplicar diferencias?',rechazar:'¿Rechazar conteo?'})[op]+'</h2><p>'+({cerrar:'Se habilitarán ingresos y salidas. La carga inicial quedará cerrada.',aprobar:'Las piezas ausentes se descontarán y las nuevas se incorporarán. Las reubicaciones no cambian el stock.',rechazar:'Se conservará el reporte sin ajustar existencias.'})[op]+'</p><label>PIN de administrador<input type="password" autocomplete="off" required inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6"></label><br><br><div class="whrow">'+whButton('cancel','Cancelar')+'<button class="whsave">Confirmar</button></div></form></dialog>');
+ const dlg=$('whAuth');dlg.addEventListener('close',()=>dlg.remove());
+ dlg.querySelector('form').onsubmit=e=>{e.preventDefault();const pin=dlg.querySelector('input').value;dlg.close();whSubmit(op,ref,pin)};dlg.showModal()
+}
+$('wh').addEventListener('click',e=>{
+ let a=e.target.closest('[data-wh]')?.dataset.wh;if(!a||!W||W.busy)return;
+ if(a==='refresh'){W.note='Revisa el destino y las piezas antes de guardar.';return whLoad()}
+ if(a==='camera'){ultimo.txt='';abrirCam();return}
+ if(a==='cancel')return $('whAuth').close();
+ if(a==='exit'){if(whDiscard())salir('');return}
+ if(a==='cerrar')return whAuth(a);
+ if(/^(ok|no)/.test(a))return whAuth(a.startsWith('ok')?'aprobar':'rechazar',W.data.pendientes[Number(a.slice(2))][9]);
+ if(a==='save'){
+  if(!W.ids.length&&!confirm('¿Confirmar que la posición está vacía?'))return;
+  return whSubmit(whCount()?'conteo':'mover')
+ }
+ if(a.startsWith('pos'))W.detail=a.slice(3);
+ else if(a==='back')W.detail='';
+ else if(a.startsWith('del')){W.ids.splice(Number(a.slice(3)),1);W.note='';ultimo.txt=''}
+ else{
+  if(!whDiscard())return;
+  whReset();
+  if(a!=='reset'&&a!=='reload'){W.view=a;W.mode=a==='count'?'Conteo':'Movimiento'}
+  if(['map','admin','reload','reset'].includes(a))return whLoad();
+ }
+ whRender()
+});
+$('wh').addEventListener('change',e=>{if(e.target.id==='whMode'){if(whDiscard()){whReset();W.mode=e.target.value}whRender()}});
+$('wh').addEventListener('toggle',e=>{if(W&&e.target.id==='whGun'&&e.target.isConnected){W.reader=e.target.open;if(W.reader)$('whScan').focus()}},true);
+let gunTimer;
+function whGun(el){clearTimeout(gunTimer);if(!W||!el.isConnected)return;const f=el.value.trim();el.value='';if(f){ultimo.txt='';agregarFolio(f)}}
+$('wh').addEventListener('keydown',e=>{if(e.target.id==='whScan'&&['Enter','Tab'].includes(e.key)){e.preventDefault();whGun(e.target)}});
+$('wh').addEventListener('input',e=>{if(e.target.id==='whScan'){clearTimeout(gunTimer);gunTimer=setTimeout(()=>whGun(e.target),300)}});
+window.addEventListener('beforeunload',e=>{if(whDirty()){e.preventDefault();e.returnValue=''}});
+
 function entrar() {
   var p = $('pin').value.trim();
   if (!/^\d{4,6}$/.test(p)) { $('e-msg').innerHTML = '<div class="error">Escribe tu PIN de 6 números.</div>'; return; }
@@ -313,6 +574,7 @@ function entrar() {
     $('salir').disabled = false;
     document.querySelector('.tabs').classList.toggle('oculto', !!q.calidad);
     msg('', ''); ultimo.txt = '';
+    if(q.almacen){whStart();return}
     if (q.calidad) {
       tipo = 'conteo'; q.dia = q.dia || diaCalidad(); q.previos = new Set(q.registrados || []); q.vistos = new Set(); q.enCurso = new Set(); q.fallos = new Set(); q.pendientes = 0;
       ['vista-hist','vista-pers','barra','cargando'].forEach(function(id){$(id).classList.add('oculto');});
@@ -325,6 +587,7 @@ function entrar() {
     .then(function () { $('b-entrar').disabled = false; });
 }
 function salir(m) {
+  W=null;document.body.classList.remove('wa');$('wh').innerHTML='';$('salir').disabled=false;
   PIN = ''; YO = null; D = null;
   ent = { conteo: {}, alta: {}, baja: {} }; esc = { conteo: [], alta: [], baja: [] };
   $('v-app').classList.add('oculto'); $('v-entrar').classList.remove('oculto');
@@ -436,6 +699,10 @@ function agregarFolio(txt, deFoto) {
   if (YO && YO.calidad) actualizarDiaCalidad(YO);
   if (f === ultimo.txt && ahora - ultimo.t < 2500) return;          // la camara lee el mismo codigo varias veces
   ultimo = { txt: f, t: ahora };
+  if(YO&&YO.almacen){
+    if(/^RS\d{10}$/.test(solo)) f='RS-'+solo.slice(2,8)+'-'+solo.slice(8);
+    return whRead(f);
+  }
   if (!RE_FOLIO.test(f)) { avisoCam('No es un folio de DOTICO: ' + f, true); return; }
   var l = esc[tipo];
   if (!YO) return;
@@ -448,6 +715,7 @@ function agregarFolio(txt, deFoto) {
   pedirResolver();
 }
 function avisoCam(t, mal) {
+  marcaROI(!mal);
   $('cam-ult').textContent = t; $('cam-ult').className = 'ult' + (mal ? ' mal' : '');
   $('cam-cuenta').textContent = esc[tipo].length + (esc[tipo].length === 1 ? ' pieza escaneada' : ' piezas escaneadas');
   if (YO && YO.calidad) estadoCalidad(YO);
@@ -519,13 +787,17 @@ function lectorZX() {
 // con enfoque continuo, zoom inicial de 2x (si el celular lo permite), linterna y cambio de camara.
 var nativo = null, camIdx = -1;
 function abrirCam() {
-  $('cam').classList.remove('oculto'); $('cam-tit').textContent = YO.calidad ? 'Calidad' : TEXTO[tipo].cam;
+  $('cam').classList.toggle('precisa',restringido());
+  $('cam-cerrar').textContent=W?'Revisar':'Terminar';
+  $('cam').classList.remove('oculto'); $('cam-tit').textContent = W?'Almacén':YO.calidad ? 'Calidad' : TEXTO[tipo].cam;
   $('cam-ult').textContent = 'Pon el código de barras dentro del recuadro'; $('cam-ult').className = 'ult';
   $('cam-cuenta').textContent = esc[tipo].length ? esc[tipo].length + ' piezas escaneadas' : '';
   if (YO.calidad) estadoCalidad(YO);
+  if(W)$('cam-cuenta').textContent=whStep();
   elegirDetector().then(camVivo, function (e) { errCam(e); });
 }
 function elegirDetector() {
+  if(restringido())return detectorROI();
   if ('BarcodeDetector' in window && BarcodeDetector.getSupportedFormats) {
     return BarcodeDetector.getSupportedFormats().then(function (f) {
       if (f.indexOf('code_128') < 0) return detectorWasm();
@@ -610,8 +882,8 @@ function camVivo(detectar) {
       if (ocupado || v.readyState < 2) { sig(); return; }
       ocupado = true;
       Promise.resolve().then(function () { return detectar(v); })
-        .then(function (l) { if (nativo === yo) l.forEach(function (x) { agregarFolio(x); }); }, function () { })
-        .then(function () { ocupado = false; sig(); });
+        .then(function (l) { if (nativo === yo) procesarROI(l); }, function (err) { if(nativo===yo)errCam(err); })
+        .finally(function () { ocupado = false; sig(); });
     }
     sig();
   }, errCam);
@@ -670,6 +942,7 @@ function camaras_(s) {
   }, function () { b.classList.add('oculto'); });
 }
 function cerrarCam() {
+  if(W){whRender();window.scrollTo(0,0)}
   $('cam').classList.add('oculto');
   if (lector) { var l = lector; lector = null; try { l.reset(); } catch (e) { } }
   if (nativo) { var n = nativo; nativo = null; try { n.st.getTracks().forEach(function (k) { k.stop(); }); } catch (e) { } try { $('video').srcObject = null; } catch (e) { } }
@@ -677,6 +950,7 @@ function cerrarCam() {
 }
 // Foto tomada con la camara del celular: se reduce y se lee (si no sale, se prueba mas chica)
 function leerFoto(file) {
+  if(restringido())return fotoROI(file);
   if (!file) return;
   if (!window.ZXing) { msg('error', 'No cargó el lector de códigos. Revisa el internet y recarga la página.'); return; }
   msg('', '<div class="cargando" style="padding:10px 0"><div class="giro"></div>Leyendo la foto…</div>');
