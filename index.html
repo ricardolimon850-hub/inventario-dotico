@@ -314,7 +314,7 @@ function entrar() {
     document.querySelector('.tabs').classList.toggle('oculto', !!q.calidad);
     msg('', ''); ultimo.txt = '';
     if (q.calidad) {
-      tipo = 'conteo'; q.vistos = new Set(); q.pendientes = 0;
+      tipo = 'conteo'; q.vistos = new Set(); q.enCurso = new Set(); q.fallos = new Set(); q.pendientes = 0;
       ['vista-hist','vista-pers','barra','cargando'].forEach(function(id){$(id).classList.add('oculto');});
       $('vista-mov').classList.remove('oculto');
       ['explica','res-sku','esc-lista','tot'].forEach(function(id){$(id).textContent='';});
@@ -370,28 +370,42 @@ function vista() {
 }
 
 /* ---------- Escaneo ---------- */
+function estadoCalidad(u) {
+  var estado = u.vistos.size + ' leídas · ' + (u.pendientes ? u.pendientes + ' pendientes' : 'guardadas');
+  if (u.fallos.size) estado += ' · Volver a escanear: ' + Array.from(u.fallos).join(', ');
+  $('cam-cuenta').textContent = $('tot').textContent = estado;
+  $('salir').disabled = u.pendientes > 0;
+}
 async function registrarCalidad(f) {
   var u = YO;
-  if (u.vistos.has(f)) return avisoCam(f + ' ya escaneado', true);
-  u.vistos.add(f); u.pendientes++;
-  $('salir').disabled = true;
-  $('cam-ult').textContent = 'Registrando ' + f;
+  if (u.vistos.has(f)) {
+    if (u.enCurso.has(f)) return;
+    avisoCam(f + ' ya registrado', true);
+    estadoCalidad(u);
+    return;
+  }
+  u.vistos.add(f); u.enCurso.add(f); u.fallos.delete(f); u.pendientes++;
+  u.ultimo = f;
+  avisoCam(f + ' leído', false);
+  $('esc-lista').textContent = f + ' leído';
+  estadoCalidad(u);
+  try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
   try {
     await run('invCalidad', PIN, u.sesion, f);
     if (YO !== u) return;
     esc.conteo.push({folio:f});
-    $('tot').textContent = esc.conteo.length + ' registradas';
-    $('esc-lista').textContent = f + ' registrado';
-    avisoCam(f + ' registrado', false);
+    if (u.ultimo === f && $('cam-ult').textContent === f + ' leído') {
+      $('esc-lista').textContent = $('cam-ult').textContent = f + ' guardado';
+    }
   } catch (e) {
-    u.vistos.delete(f);
+    u.vistos.delete(f); u.fallos.add(f);
     if (YO !== u) return;
-    ultimo.txt = '';
+    if (ultimo.txt === f) ultimo.txt = '';
     avisoCam(f + ' sin confirmar. Reintenta.', true);
     msg('error', escH(f + ': ' + (e.message || e)));
   } finally {
-    u.pendientes--;
-    if (YO === u) $('salir').disabled = u.pendientes > 0;
+    u.enCurso.delete(f); u.pendientes--;
+    if (YO === u) estadoCalidad(u);
   }
 }
 window.addEventListener('beforeunload', function(e){
@@ -419,6 +433,7 @@ function agregarFolio(txt, deFoto) {
 function avisoCam(t, mal) {
   $('cam-ult').textContent = t; $('cam-ult').className = 'ult' + (mal ? ' mal' : '');
   $('cam-cuenta').textContent = esc[tipo].length + (esc[tipo].length === 1 ? ' pieza escaneada' : ' piezas escaneadas');
+  if (YO && YO.calidad) estadoCalidad(YO);
   pitido(!mal);
   if (!$('cam').classList.contains('oculto')) return;
   if (mal) msg('aviso', escH(t)); else msg('', '');
@@ -490,6 +505,7 @@ function abrirCam() {
   $('cam').classList.remove('oculto'); $('cam-tit').textContent = YO.calidad ? 'Calidad' : TEXTO[tipo].cam;
   $('cam-ult').textContent = 'Pon el código de barras dentro del recuadro'; $('cam-ult').className = 'ult';
   $('cam-cuenta').textContent = esc[tipo].length ? esc[tipo].length + ' piezas escaneadas' : '';
+  if (YO.calidad) estadoCalidad(YO);
   elegirDetector().then(camVivo, function (e) { errCam(e); });
 }
 function elegirDetector() {
